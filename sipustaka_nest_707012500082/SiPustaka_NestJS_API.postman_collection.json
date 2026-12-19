@@ -1,0 +1,2467 @@
+{
+  "info": {
+    "name": "SiPustaka NestJS API",
+    "description": "End-to-end regression suite for the NestJS implementation. Run with Newman from this directory.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000/api"
+    },
+    {
+      "key": "registerEmail",
+      "value": ""
+    },
+    {
+      "key": "runTag",
+      "value": ""
+    },
+    {
+      "key": "token1",
+      "value": ""
+    },
+    {
+      "key": "token2",
+      "value": ""
+    },
+    {
+      "key": "registerToken",
+      "value": ""
+    },
+    {
+      "key": "bookId",
+      "value": ""
+    },
+    {
+      "key": "coverBookId",
+      "value": ""
+    },
+    {
+      "key": "loanId",
+      "value": ""
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!pm.collectionVariables.get(\"runTag\")) {",
+          "  const runTag = Date.now().toString();",
+          "  pm.collectionVariables.set(\"runTag\", runTag);",
+          "  pm.collectionVariables.set(\"registerEmail\", `newman-${runTag}@sipustaka.test`);",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Auth",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Test\",\n  \"email\": \"{{registerEmail}}\",\n  \"password\": \"password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Register: HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "pm.test(\"response contains token and no password\", function () { pm.expect(body.token).to.be.a(\"string\"); pm.expect(body.user.password).to.be.undefined; });",
+                  "if (body.token) pm.collectionVariables.set(\"registerToken\", body.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register duplicate email (422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Test\",\n  \"email\": \"{{registerEmail}}\",\n  \"password\": \"password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Register duplicate email (422): HTTP 422\", function () { pm.response.to.have.status(422); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "pm.test(\"validation response has Laravel-compatible shape\", function () { pm.expect(body.message).to.eql(\"Data yang diberikan tidak valid.\"); pm.expect(body.errors).to.be.an(\"object\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login user1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user1@sipustaka.test\",\n  \"password\": \"password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login user1: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "pm.test(\"response contains token and no password\", function () { pm.expect(body.token).to.be.a(\"string\"); pm.expect(body.user.password).to.be.undefined; });",
+                  "if (body.token) pm.collectionVariables.set(\"token1\", body.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login wrong password (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user1@sipustaka.test\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login wrong password (401): HTTP 401\", function () { pm.response.to.have.status(401); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Login wrong password (401): message\", function () { pm.expect(body.message).to.eql(\"Email atau password salah.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET me without token (401)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/user",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET me without token (401): HTTP 401\", function () { pm.response.to.have.status(401); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "pm.test(\"GET me without token (401): message\", function () { pm.expect(body.message).to.eql(\"Unauthenticated.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET me with token",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/user",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token1}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET me with token: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET auth/me alias",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token1}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET auth/me alias: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout user1 token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token1}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Logout user1 token: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET me with logged-out token (401)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/user",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token1}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET me with logged-out token (401): HTTP 401\", function () { pm.response.to.have.status(401); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "pm.test(\"GET me with logged-out token (401): message\", function () { pm.expect(body.message).to.eql(\"Unauthenticated.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login user1 again",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user1@sipustaka.test\",\n  \"password\": \"password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login user1 again: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "pm.test(\"response contains token and no password\", function () { pm.expect(body.token).to.be.a(\"string\"); pm.expect(body.user.password).to.be.undefined; });",
+                  "if (body.token) pm.collectionVariables.set(\"token1\", body.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login user2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user2@sipustaka.test\",\n  \"password\": \"password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login user2: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "pm.test(\"response contains token and no password\", function () { pm.expect(body.token).to.be.a(\"string\"); pm.expect(body.user.password).to.be.undefined; });",
+                  "if (body.token) pm.collectionVariables.set(\"token2\", body.token);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Books",
+      "item": [
+        {
+          "name": "List books public",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/books",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List books public: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search books",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/books?q=laravel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "laravel"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Search books: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Book detail",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/books/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books",
+                "1"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Book detail: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Book detail missing (404)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/books/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books",
+                "999999"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Book detail missing (404): HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Book detail missing (404): message\", function () { pm.expect(body.message).to.eql(\"Data tidak ditemukan.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET cover for book without cover (404)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/books/1/cover",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books",
+                "1",
+                "cover"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET cover for book without cover (404): HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "pm.test(\"GET cover for book without cover (404): message\", function () { pm.expect(body.message).to.eql(\"Sampul tidak ditemukan.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create book without auth (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/books",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"judul\": \"Unauthorized\",\n  \"penulis\": \"Test\",\n  \"penerbit\": \"Test\",\n  \"tahun_terbit\": 2020,\n  \"stok\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create book without auth (401): HTTP 401\", function () { pm.response.to.have.status(401); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Create book without auth (401): message\", function () { pm.expect(body.message).to.eql(\"Unauthenticated.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create book without cover",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/books",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token1}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"judul\": \"Newman Book {{runTag}}\",\n  \"penulis\": \"Tester\",\n  \"penerbit\": \"Informatika\",\n  \"tahun_terbit\": 2024,\n  \"stok\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create book without cover: HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "if (body.data.id) pm.collectionVariables.set(\"bookId\", body.data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create book invalid DTO (422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/books",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token1}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"judul\": \"\",\n  \"penulis\": \"\",\n  \"penerbit\": \"\",\n  \"tahun_terbit\": \"nope\",\n  \"stok\": -2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create book invalid DTO (422): HTTP 422\", function () { pm.response.to.have.status(422); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "pm.test(\"validation response has Laravel-compatible shape\", function () { pm.expect(body.message).to.eql(\"Data yang diberikan tidak valid.\"); pm.expect(body.errors).to.be.an(\"object\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Upload valid cover",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/books",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token1}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "judul",
+                  "type": "text",
+                  "value": "Postman Cover {{runTag}}"
+                },
+                {
+                  "key": "penulis",
+                  "type": "text",
+                  "value": "Tester"
+                },
+                {
+                  "key": "penerbit",
+                  "type": "text",
+                  "value": "Informatika"
+                },
+                {
+                  "key": "tahun_terbit",
+                  "type": "text",
+                  "value": "2024"
+                },
+                {
+                  "key": "stok",
+                  "type": "text",
+                  "value": "2"
+                },
+                {
+                  "key": "cover",
+                  "type": "file",
+                  "src": "test/fixtures/cover.png"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Upload valid cover: HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "if (body.data.id) pm.collectionVariables.set(\"coverBookId\", body.data.id);",
+                  "pm.test(\"cover URL present and private path hidden\", function () { pm.expect(body.data.cover_url).to.include(\"/api/books/\"); pm.expect(body.data.cover).to.be.undefined; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET uploaded cover binary",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "*/*"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/books/{{coverBookId}}/cover",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books",
+                "{{coverBookId}}",
+                "cover"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET uploaded cover binary: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"image content type\", function () { pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^image\\//); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete uploaded cover book",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/books/{{coverBookId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books",
+                "{{coverBookId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token1}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete uploaded cover book: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Delete uploaded cover book: message\", function () { pm.expect(body.message).to.eql(\"Buku berhasil dihapus.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET cover for deleted book (404)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/books/{{coverBookId}}/cover",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books",
+                "{{coverBookId}}",
+                "cover"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET cover for deleted book (404): HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "pm.test(\"GET cover for deleted book (404): message\", function () { pm.expect(body.message).to.eql(\"Data tidak ditemukan.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Upload oversized cover (422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/books",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token1}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "judul",
+                  "type": "text",
+                  "value": "Oversized"
+                },
+                {
+                  "key": "penulis",
+                  "type": "text",
+                  "value": "Tester"
+                },
+                {
+                  "key": "penerbit",
+                  "type": "text",
+                  "value": "Informatika"
+                },
+                {
+                  "key": "tahun_terbit",
+                  "type": "text",
+                  "value": "2024"
+                },
+                {
+                  "key": "stok",
+                  "type": "text",
+                  "value": "1"
+                },
+                {
+                  "key": "cover",
+                  "type": "file",
+                  "src": "test/fixtures/oversized.png"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Upload oversized cover (422): HTTP 422\", function () { pm.response.to.have.status(422); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "pm.test(\"validation response has Laravel-compatible shape\", function () { pm.expect(body.message).to.eql(\"Data yang diberikan tidak valid.\"); pm.expect(body.errors).to.be.an(\"object\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Upload unsupported cover format (422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/books",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token1}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "judul",
+                  "type": "text",
+                  "value": "Invalid Format"
+                },
+                {
+                  "key": "penulis",
+                  "type": "text",
+                  "value": "Tester"
+                },
+                {
+                  "key": "penerbit",
+                  "type": "text",
+                  "value": "Informatika"
+                },
+                {
+                  "key": "tahun_terbit",
+                  "type": "text",
+                  "value": "2024"
+                },
+                {
+                  "key": "stok",
+                  "type": "text",
+                  "value": "1"
+                },
+                {
+                  "key": "cover",
+                  "type": "file",
+                  "src": "test/fixtures/invalid.txt"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Upload unsupported cover format (422): HTTP 422\", function () { pm.response.to.have.status(422); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "pm.test(\"validation response has Laravel-compatible shape\", function () { pm.expect(body.message).to.eql(\"Data yang diberikan tidak valid.\"); pm.expect(body.errors).to.be.an(\"object\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update book via POST method override",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/books/{{bookId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books",
+                "{{bookId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token1}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "_method",
+                  "type": "text",
+                  "value": "PUT"
+                },
+                {
+                  "key": "judul",
+                  "type": "text",
+                  "value": "Updated Newman Book"
+                },
+                {
+                  "key": "stok",
+                  "type": "text",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Update book via POST method override: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update book via frontend POST PATCH override",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/books/{{bookId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books",
+                "{{bookId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token1}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "_method",
+                  "type": "text",
+                  "value": "PATCH"
+                },
+                {
+                  "key": "stok",
+                  "type": "text",
+                  "value": "6"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Update book via frontend POST PATCH override: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update book with PUT",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/books/{{bookId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books",
+                "{{bookId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token1}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stok\": 6\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Update book with PUT: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update book with PATCH",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/books/{{bookId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books",
+                "{{bookId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token1}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stok\": 7\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Update book with PATCH: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete unborrowed book",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/books/{{bookId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books",
+                "{{bookId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token1}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete unborrowed book: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Delete unborrowed book: message\", function () { pm.expect(body.message).to.eql(\"Buku berhasil dihapus.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete missing book (404)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/books/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books",
+                "999999"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token1}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete missing book (404): HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Delete missing book (404): message\", function () { pm.expect(body.message).to.eql(\"Data tidak ditemukan.\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Loans",
+      "item": [
+        {
+          "name": "List loans without token (401)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/loans",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "loans"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List loans without token (401): HTTP 401\", function () { pm.response.to.have.status(401); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "pm.test(\"List loans without token (401): message\", function () { pm.expect(body.message).to.eql(\"Unauthenticated.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create loan without token (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/loans",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "loans"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"book_id\": 1,\n  \"tanggal_pinjam\": \"2026-12-18\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create loan without token (401): HTTP 401\", function () { pm.response.to.have.status(401); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Create loan without token (401): message\", function () { pm.expect(body.message).to.eql(\"Unauthenticated.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create conflict-test book",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/books",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token1}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"judul\": \"Newman Loan Conflict {{runTag}}\",\n  \"penulis\": \"Tester\",\n  \"penerbit\": \"Informatika\",\n  \"tahun_terbit\": 2024,\n  \"stok\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create conflict-test book: HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "if (body.data.id) pm.collectionVariables.set(\"conflictBookId\", body.data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create loan",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/loans",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "loans"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token1}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"book_id\": \"{{conflictBookId}}\",\n  \"tanggal_pinjam\": \"2026-12-18\",\n  \"status\": \"Dipinjam\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create loan: HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "if (body.data.id) pm.collectionVariables.set(\"loanId\", body.data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete book with active loan (409)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/books/{{conflictBookId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books",
+                "{{conflictBookId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token1}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete book with active loan (409): HTTP 409\", function () { pm.response.to.have.status(409); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Delete book with active loan (409): message\", function () { pm.expect(body.message).to.eql(\"Data tidak dapat dihapus karena masih memiliki peminjaman.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create loan invalid DTO (422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/loans",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "loans"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token1}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"book_id\": 999999,\n  \"tanggal_pinjam\": \"not-a-date\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create loan invalid DTO (422): HTTP 422\", function () { pm.response.to.have.status(422); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "pm.test(\"validation response has Laravel-compatible shape\", function () { pm.expect(body.message).to.eql(\"Data yang diberikan tidak valid.\"); pm.expect(body.errors).to.be.an(\"object\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List own loans",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/loans",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "loans"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token1}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List own loans: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get own loan detail",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/loans/{{loanId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "loans",
+                "{{loanId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token1}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Get own loan detail: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get another user loan (403)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/loans/{{loanId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "loans",
+                "{{loanId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token2}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Get another user loan (403): HTTP 403\", function () { pm.response.to.have.status(403); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Get another user loan (403): message\", function () { pm.expect(body.message).to.eql(\"Anda hanya boleh melihat peminjaman milik sendiri.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update another user loan (403)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/loans/{{loanId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "loans",
+                "{{loanId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token2}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Dikembalikan\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Update another user loan (403): HTTP 403\", function () { pm.response.to.have.status(403); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Update another user loan (403): message\", function () { pm.expect(body.message).to.eql(\"Anda hanya boleh mengubah peminjaman milik sendiri.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete another user loan (403)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/loans/{{loanId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "loans",
+                "{{loanId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token2}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete another user loan (403): HTTP 403\", function () { pm.response.to.have.status(403); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Delete another user loan (403): message\", function () { pm.expect(body.message).to.eql(\"Anda hanya boleh menghapus peminjaman milik sendiri.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get missing loan (404)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/loans/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "loans",
+                "999999"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token1}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Get missing loan (404): HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Get missing loan (404): message\", function () { pm.expect(body.message).to.eql(\"Data tidak ditemukan.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update own loan status with PATCH",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/loans/{{loanId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "loans",
+                "{{loanId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token1}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Dikembalikan\",\n  \"tanggal_kembali\": \"2026-12-18\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Update own loan status with PATCH: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update own loan with PUT",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/loans/{{loanId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "loans",
+                "{{loanId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token1}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Dipinjam\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Update own loan with PUT: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete own loan",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/loans/{{loanId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "loans",
+                "{{loanId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token1}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete own loan: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Delete own loan: message\", function () { pm.expect(body.message).to.eql(\"Peminjaman berhasil dihapus.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirm deleted loan returns 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/loans/{{loanId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "loans",
+                "{{loanId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token1}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Confirm deleted loan returns 404: HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Confirm deleted loan returns 404: message\", function () { pm.expect(body.message).to.eql(\"Data tidak ditemukan.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete released conflict-test book",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/books/{{conflictBookId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books",
+                "{{conflictBookId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token1}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete released conflict-test book: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "let body = {}; try { body = pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Delete released conflict-test book: message\", function () { pm.expect(body.message).to.eql(\"Buku berhasil dihapus.\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
